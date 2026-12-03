@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin Z’en +</title>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4e6da,#1c1512);--ink:light-dark(#3e2a24,#f4e6da);--soft:light-dark(#755a4e,#c9b2a4);--tq:light-dark(#5ce1e6,#0f4a4d);--card:light-dark(#fffaf5,#2a201b);--sand:#e0b49a;--line:light-dark(#e2cdbd,#43332b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif}
+h1,h2{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.1;margin:0}
+.top{background:var(--tq);padding:16px max(5vw,16px);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#3e2a24}
+.top h1{font-size:26px;display:flex;align-items:center;gap:10px}.top img{border-radius:50%}
+main{max-width:820px;margin:0 auto;padding:24px max(5vw,16px) 60px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 18px;border-radius:999px;border:0;background:#3e2a24;color:#f4e6da;font:inherit;font-weight:800;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.l{background:var(--sand);color:#3e2a24}.btn.g{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px}
+.login{max-width:420px;margin:40px auto;display:grid;gap:14px}
+input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;min-height:48px;width:100%}
+label{display:grid;gap:6px;font-weight:600}
+.err{color:light-dark(#a3301b,#ff9b85);margin:0}
+.hidden{display:none!important}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.tabs button{min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--tq);color:#3e2a24;border-color:transparent}
+.list{display:grid;gap:14px}
+.r h2{font-size:24px}.r .meta{color:var(--soft);margin:4px 0 10px}
+.r .msg{background:var(--bg);border-radius:12px;padding:10px 12px;margin:0 0 12px;white-space:pre-wrap}
+.r .acts{display:flex;flex-wrap:wrap;gap:8px}
+.pill{display:inline-block;font-size:13px;font-weight:800;padding:3px 10px;border-radius:999px;background:var(--sand);color:#3e2a24;margin-left:6px;vertical-align:middle}
+.empty{color:var(--soft);text-align:center;padding:30px 0}
+.tot{color:var(--soft);margin:0 0 14px}
+.add{display:grid;gap:12px;margin-bottom:16px}.add h2{font-size:24px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;min-height:48px;width:100%}
+.fr{display:grid;gap:10px}.fr .grid input{min-height:44px}
+.fr .top2{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.fr .top2 b{font-family:Marcellus,serif;font-size:22px;font-weight:400}
+.off{opacity:.6}
+.done{font-size:13px;color:var(--soft)}
+.mini{display:inline-block;width:44px;height:28px;border-radius:6px;vertical-align:middle;margin-right:10px;border:1px solid var(--line)}
+.mini.blanche{background:#fffdfb}.mini.noire{background:#1d1816}.mini.or,.mini.or_plus{background:linear-gradient(135deg,#f6d77a,#c8962e)}.mini.or_plus{box-shadow:inset 0 0 0 3px #3fc6cc}
+.pin{display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;align-items:center}.pin b{font-family:Marcellus,serif;font-weight:400;font-size:18px}
+
+</style>
+</head>
+<body>
+<header class="top">
+  <h1><img src="logo.svg" alt="" width="40" height="40">Z’en + · Réservations</h1>
+  <button class="btn hidden" id="out" type="button">Déconnexion</button>
+</header>
+<main>
+  <form class="card login" id="lf">
+    <h2>Connexion</h2>
+    <p style="margin:0;color:var(--soft)">Même compte que l'admin de ton site de commandes.</p>
+    <label>E-mail<input id="em" type="email" autocomplete="email" required></label>
+    <label>Mot de passe<input id="pw" type="password" autocomplete="current-password" required></label>
+    <p class="err hidden" id="lerr" role="alert"></p>
+    <button class="btn" id="lbtn" type="submit">Se connecter</button>
+  </form>
+
+  <section id="app" class="hidden">
+    <div class="tabs" role="group" aria-label="Filtrer">
+      <button type="button" data-t="todo" aria-pressed="true">À traiter</button>
+      <button type="button" data-t="ok" aria-pressed="false">Confirmées</button>
+      <button type="button" data-t="old" aria-pressed="false">Terminées / annulées</button>
+      <button type="button" data-t="tarifs" aria-pressed="false">Mes tarifs</button>
+      <button type="button" data-t="fid" aria-pressed="false">Fidélité</button>
+    </div>
+    <p class="tot" id="tot"></p>
+    <div class="list" id="list"></div>
+    <div id="tarifs" class="hidden">
+      <form class="card add" id="af">
+        <h2>Ajouter une formule</h2>
+        <div class="grid">
+          <label>Type<select id="ftype"><option value="massage">Massage</option><option value="abonnement">Abonnement</option></select></label>
+          <label id="fminL">Durée (min)<input id="fmin" type="number" min="1" max="240" inputmode="numeric"></label>
+          <label>Prix (€)<input id="fprix" type="number" min="0" step="0.01" inputmode="decimal" required></label>
+        </div>
+        <label>Nom<input id="ftitre" maxlength="60" placeholder="Ex. Le classique"></label>
+        <label>Description<input id="fdesc" maxlength="160" placeholder="Ex. Dos, épaules et nuque"></label>
+        <p class="err hidden" id="ferr" role="alert"></p>
+        <button class="btn" type="submit">Ajouter</button>
+      </form>
+      <div class="list" id="flist"></div>
+    </div>
+    <div id="fid" class="hidden">
+      <div id="rlist" class="list" style="margin-bottom:16px"></div>
+      <form class="card add" id="pf">
+        <h2>Mes récompenses</h2>
+        <p class="tot" style="margin:0">Une récompense tous les 10 points. Laisse vide pour garder la surprise (pas réclamable tant que c'est vide).</p>
+        <div id="pinputs" style="display:grid;gap:10px"></div>
+        <p class="done hidden" id="pok">Récompenses enregistrées ✓</p>
+        <button class="btn" type="submit">Enregistrer les récompenses</button>
+      </form>
+      <p class="tot">Cartes des abonnés : blanche, noire à 30 points, or à 50, or + à 70. Un abonnement confirmé active la carte ; annulé, il la met en pause.</p>
+      <div class="list" id="clist"></div>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const db = window.supabase.createClient("https://qnzjyqlxicesyfgiyibt.supabase.co", "sb_publishable_Cj_Gf300arTrPkPx_ROhIw_PjV_KftZ");
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const eur = n => Number(n || 0).toLocaleString("fr-FR", {style:"currency", currency:"EUR"});
+const frDate = d => d ? new Date(d + "T12:00:00").toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"}) : "";
+const GROUPS = {todo:["en_attente"], ok:["confirmee"], old:["faite","annulee"], tarifs:[], fid:[]};
+const LABEL = {en_attente:"En attente", confirmee:"Confirmée", faite:"Faite", annulee:"Annulée"};
+let tab = "todo", rows = [], forms = [], clients = [], timer = null;
+const base = location.href.split(/[?#]/)[0].replace(/[^/]*$/, "");
+const NIV = n => n >= 70 ? "or_plus" : n >= 50 ? "or" : n >= 30 ? "noire" : "blanche";
+const NIVT = {blanche:"blanche", noire:"noire", or:"or", or_plus:"or +"};
+let paliers = [], recl = [];
+const carteUrl = email => { const c = clients.find(x => x.email === String(email).toLowerCase()); return c ? base + "carte.html?t=" + c.token : ""; };
+
+const formuleTxt = r => r.formule === "abonnement" ? "Abonnement" : r.formule + " min";
+
+function mail(r) {
+  const abo = r.formule === "abonnement";
+  const L = ["Bonjour " + r.prenom + ",", ""];
+  L.push(abo ? "Bonne nouvelle : ton abonnement Z’en + est confirmé !" : "Bonne nouvelle : ton massage Z’en + est confirmé !", "");
+  L.push("Formule : " + (abo ? "abonnement mensuel" : formuleTxt(r)));
+  if (!abo) L.push("Quand : " + frDate(r.date_souhaitee) + (r.heure ? " (" + r.heure + ")" : ""));
+  if (!r.gratuit) L.push("Prix : " + eur(r.prix) + (abo ? " par mois" : ""));
+  L.push("");
+  L.push(abo ? "Paiement chaque mois sur place, par carte sans contact." : r.gratuit ? "Ce massage t'est offert grâce à ta carte fidélité !" : "Paiement sur place, par carte sans contact ou en espèces.", "");
+  if (abo && carteUrl(r.email)) L.push("Ta carte fidélité (1 point par massage, une récompense tous les 10 points) :", carteUrl(r.email), "");
+  L.push("À très vite,", "Z’en +");
+  return "mailto:" + encodeURIComponent(r.email) + "?subject=" + encodeURIComponent((abo ? "Abonnement confirmé" : "Massage confirmé") + " – Z’en +") + "&body=" + encodeURIComponent(L.join("\n"));
+}
+
+function render() {
+  const side = tab === "tarifs" || tab === "fid";
+  $("list").classList.toggle("hidden", side); $("tarifs").classList.toggle("hidden", tab !== "tarifs"); $("fid").classList.toggle("hidden", tab !== "fid"); $("tot").classList.toggle("hidden", side);
+  if (tab === "tarifs") return renderForms();
+  if (tab === "fid") return renderClients();
+  const list = rows.filter(r => GROUPS[tab].includes(r.statut));
+  $("tot").textContent = list.length ? list.length + " réservation" + (list.length > 1 ? "s" : "") : "";
+  $("list").innerHTML = list.length ? list.map(r => `
+    <article class="card r">
+      <h2>${esc(r.prenom)} · ${esc(formuleTxt(r))}${r.gratuit ? " 🎁" : ""} <span class="pill">${esc(LABEL[r.statut])}</span></h2>
+      <p class="meta">${r.formule === "abonnement" ? "Demande d'abonnement" : esc(frDate(r.date_souhaitee)) + (r.heure ? " · " + esc(r.heure) : "")} · ${r.gratuit ? "Offert (fidélité)" : esc(eur(r.prix))}<br>${esc(r.email)}</p>
+      ${r.message ? `<p class="msg">${esc(r.message)}</p>` : ""}
+      <div class="acts">
+        ${r.statut === "en_attente" ? `<button class="btn" data-a="confirmee" data-id="${esc(r.id)}">Confirmer</button>` : ""}
+        ${r.statut === "confirmee" ? `<a class="btn ${r.mail_sent_at ? "g" : "l"}" data-mail="${esc(r.id)}" href="${esc(mail(r))}">📧 ${r.mail_sent_at ? "Renvoyer le mail" : "Envoyer le mail de confirmation"}</a>` : ""}
+        ${r.mail_sent_at ? `<span class="done">Mail envoyé le ${esc(new Date(r.mail_sent_at).toLocaleDateString("fr-FR"))}</span>` : ""}
+        ${r.statut === "confirmee" ? `<button class="btn" data-a="faite" data-id="${esc(r.id)}">Massage fait</button>` : ""}
+        ${r.statut === "en_attente" || r.statut === "confirmee" ? `<button class="btn g" data-a="annulee" data-id="${esc(r.id)}">Annuler</button>` : ""}
+        ${r.statut === "annulee" || r.statut === "faite" ? `<button class="btn g" data-a="en_attente" data-id="${esc(r.id)}">Remettre en attente</button>` : ""}
+      </div>
+    </article>`).join("") : `<p class="empty">Rien ici pour l'instant.</p>`;
+}
+
+function renderForms() {
+  const sorted = [...forms].sort((a,b) => (a.type === b.type ? (a.minutes||0) - (b.minutes||0) : a.type === "massage" ? -1 : 1));
+  $("flist").innerHTML = sorted.length ? sorted.map(f => `
+    <article class="card fr ${f.actif ? "" : "off"}" data-fid="${esc(f.id)}">
+      <div class="top2"><b>${f.type === "abonnement" ? "Abonnement" : esc(f.minutes) + " min"}</b><span class="pill">${f.actif ? "Visible sur le site" : "Cachée"}</span></div>
+      <div class="grid">
+        ${f.type === "massage" ? `<label>Durée (min)<input class="e-min" type="number" min="1" max="240" inputmode="numeric" value="${esc(f.minutes)}"></label>` : ""}
+        <label>Prix (€)<input class="e-prix" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(f.prix)}"></label>
+        <label>Nom<input class="e-titre" maxlength="60" value="${esc(f.titre)}"></label>
+      </div>
+      <label>Description<input class="e-desc" maxlength="160" value="${esc(f.description)}"></label>
+      <div class="acts">
+        <button class="btn" data-fa="save">Enregistrer</button>
+        <button class="btn g" data-fa="toggle">${f.actif ? "Cacher du site" : "Remettre sur le site"}</button>
+        <button class="btn g" data-fa="del">Supprimer</button>
+      </div>
+    </article>`).join("") : `<p class="empty">Aucune formule. Ajoute ta première ci-dessus.</p>`;
+}
+async function loadForms() {
+  const { data, error } = await db.from("massage_formules").select("*");
+  if (!error) { forms = data || []; if (tab === "tarifs") renderForms(); }
+}
+$("ftype").addEventListener("change", () => $("fminL").classList.toggle("hidden", $("ftype").value === "abonnement"));
+$("af").addEventListener("submit", async e => {
+  e.preventDefault(); $("ferr").classList.add("hidden");
+  const type = $("ftype").value, minutes = type === "massage" ? parseInt($("fmin").value, 10) : null, prix = parseFloat($("fprix").value);
+  const err = m => { $("ferr").textContent = m; $("ferr").classList.remove("hidden"); };
+  if (type === "massage" && !(minutes >= 1 && minutes <= 240)) return err("Indique une durée entre 1 et 240 minutes.");
+  if (!(prix >= 0)) return err("Indique un prix.");
+  const { error } = await db.from("massage_formules").insert({type, minutes, prix, titre: $("ftitre").value.trim() || (type === "abonnement" ? "Abonnement mensuel" : ""), description: $("fdesc").value.trim()});
+  if (error) return err("Impossible d'ajouter : " + error.message);
+  $("af").reset(); $("fminL").classList.remove("hidden");
+  await loadForms();
+});
+$("flist").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-fa]"); if (!b) return;
+  const card = b.closest("[data-fid]"), id = card.dataset.fid, f = forms.find(x => x.id === id);
+  const q = c => card.querySelector(c);
+  let r;
+  b.disabled = true;
+  if (b.dataset.fa === "save") {
+    const up = {prix: parseFloat(q(".e-prix").value), titre: q(".e-titre").value.trim(), description: q(".e-desc").value.trim()};
+    if (f.type === "massage") up.minutes = parseInt(q(".e-min").value, 10);
+    if (!(up.prix >= 0) || (f.type === "massage" && !(up.minutes >= 1 && up.minutes <= 240))) { b.disabled = false; b.textContent = "Durée ou prix invalide"; return; }
+    r = await db.from("massage_formules").update(up).eq("id", id);
+  } else if (b.dataset.fa === "toggle") {
+    r = await db.from("massage_formules").update({actif: !f.actif}).eq("id", id);
+  } else {
+    if (b.dataset.ok !== "1") { b.dataset.ok = "1"; b.disabled = false; b.textContent = "Sûr ? Touche encore"; return; }
+    r = await db.from("massage_formules").delete().eq("id", id);
+  }
+  if (r && r.error) { b.disabled = false; b.textContent = "Erreur, réessaie"; return; }
+  await loadForms();
+});
+
+function renderClients() {
+  const ab = clients.filter(c => c.abonne).sort((a,b) => b.points - a.points);
+  const pause = clients.filter(c => !c.abonne && (c.points > 0 || c.massages > 0));
+  const card = c => `
+    <article class="card r" data-cid="${esc(c.email)}">
+      <h2><span class="mini ${NIV(c.points)}"></span>${esc(c.prenom)} <span class="pill">${c.abonne ? "Carte " + NIVT[NIV(c.points)] : "En pause"}</span></h2>
+      <p class="meta">${esc(c.points)} / 100 points · ${esc(c.massages)} massage${c.massages > 1 ? "s" : ""} avec la carte<br>${esc(c.email)}</p>
+      <div class="acts">
+        <button class="btn l" data-ca="copy">Copier le lien de sa carte</button>
+        <button class="btn g" data-ca="plus">+1 point</button>
+        <button class="btn g" data-ca="moins">−1 point</button>
+        <button class="btn g" data-ca="ab">${c.abonne ? "Mettre en pause" : "Activer la carte"}</button>
+      </div>
+    </article>`;
+  renderRecl(); renderPaliers();
+  $("clist").innerHTML = (ab.map(card).join("") || `<p class="empty">Aucun abonné pour l'instant.</p>`) + (pause.length ? `<p class="tot" style="margin-top:10px">Cartes en pause</p>` + pause.map(card).join("") : "");
+}
+function renderRecl() {
+  const todo = recl.filter(r => r.statut === "en_attente");
+  const nom = e => (clients.find(c => c.email === e) || {}).prenom || e;
+  $("rlist").innerHTML = todo.length ? `<p class="tot" style="margin:0">🎁 Récompenses à donner</p>` + todo.map(r => `
+    <article class="card r" data-rid="${esc(r.id)}">
+      <h2>${esc(nom(r.email))} · ${esc(r.palier)} points</h2>
+      <p class="meta">${esc(r.recompense)}<br>${esc(r.email)}</p>
+      ${r.message ? `<p class="msg">${esc(r.message)}</p>` : ""}
+      <div class="acts"><button class="btn" data-ra="donnee">Récompense donnée</button><button class="btn g" data-ra="annulee">Annuler</button></div>
+    </article>`).join("") : "";
+  const n = todo.length; document.querySelector('[data-t="fid"]').textContent = "Fidélité" + (n ? " (" + n + ")" : "");
+}
+function renderPaliers() {
+  if ($("pinputs").dataset.done === "1") return;
+  $("pinputs").innerHTML = paliers.map(p => `<label class="pin"><b>${esc(p.points)} pts</b><input data-pp="${esc(p.points)}" maxlength="120" value="${esc(p.recompense)}" placeholder="Ex. Massage 15 min offert"></label>`).join("");
+  if (paliers.length) $("pinputs").dataset.done = "1";
+}
+async function loadClients() {
+  const [a, b, c] = await Promise.all([db.from("massage_clients").select("*"), db.from("massage_paliers").select("*").order("points"), db.from("massage_reclamations").select("*").order("created_at")]);
+  if (!a.error) clients = a.data || [];
+  if (!b.error) paliers = b.data || [];
+  if (!c.error) recl = c.data || [];
+  renderRecl();
+  if (tab === "fid") renderClients();
+}
+$("rlist").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-ra]"); if (!b) return;
+  b.disabled = true;
+  const { error } = await db.from("massage_reclamations").update({statut: b.dataset.ra}).eq("id", b.closest("[data-rid]").dataset.rid);
+  if (error) { b.disabled = false; b.textContent = "Erreur"; return; }
+  await loadClients();
+});
+$("pf").addEventListener("submit", async e => {
+  e.preventDefault(); $("pok").classList.add("hidden");
+  const ins = [...document.querySelectorAll("[data-pp]")];
+  const res = await Promise.all(ins.map(i => db.from("massage_paliers").update({recompense: i.value.trim()}).eq("points", Number(i.dataset.pp))));
+  $("pok").textContent = res.some(r => r.error) ? "Erreur, réessaie." : "Récompenses enregistrées ✓";
+  $("pok").classList.remove("hidden");
+  $("pinputs").dataset.done = ""; await loadClients(); renderPaliers();
+});
+$("clist").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-ca]"); if (!b) return;
+  const email = b.closest("[data-cid]").dataset.cid, c = clients.find(x => x.email === email);
+  if (b.dataset.ca === "copy") {
+    try { await navigator.clipboard.writeText(carteUrl(email)); b.textContent = "Lien copié ✓"; } catch (err) { b.textContent = carteUrl(email); }
+    return;
+  }
+  const up = b.dataset.ca === "plus" ? {points: Math.min(100, c.points + 1)} : b.dataset.ca === "moins" ? {points: Math.max(0, c.points - 1)} : {abonne: !c.abonne};
+  b.disabled = true;
+  const { error } = await db.from("massage_clients").update(up).eq("email", email);
+  if (error) { b.disabled = false; b.textContent = "Erreur"; return; }
+  await loadClients();
+});
+
+async function load() {
+  const { data, error } = await db.from("massage_reservations").select("*").order("date_souhaitee", {ascending:true, nullsFirst:true}).order("created_at");
+  if (!error) { rows = data || []; const n = rows.filter(r => r.statut === "en_attente").length; document.querySelector('[data-t="todo"]').textContent = "À traiter" + (n ? " (" + n + ")" : ""); render(); }
+}
+
+document.querySelector(".tabs").addEventListener("click", e => {
+  const b = e.target.closest("button[data-t]"); if (!b) return;
+  tab = b.dataset.t;
+  document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  render();
+});
+$("list").addEventListener("click", async e => {
+  const m = e.target.closest("a[data-mail]");
+  if (m) { db.from("massage_reservations").update({mail_sent_at: new Date().toISOString()}).eq("id", m.dataset.mail).then(() => setTimeout(load, 1500)); return; }
+  const b = e.target.closest("button[data-a]"); if (!b) return;
+  b.disabled = true;
+  const { error } = await db.from("massage_reservations").update({statut: b.dataset.a, updated_at: new Date().toISOString()}).eq("id", b.dataset.id);
+  if (error) { b.disabled = false; return; }
+  await Promise.all([load(), loadClients()]);
+});
+
+$("lf").addEventListener("submit", async e => {
+  e.preventDefault(); $("lerr").classList.add("hidden");
+  $("lbtn").disabled = true;
+  const r = await db.auth.signInWithPassword({email: $("em").value.trim(), password: $("pw").value});
+  $("lbtn").disabled = false;
+  if (r.error) { $("lerr").textContent = "E-mail ou mot de passe incorrect."; $("lerr").classList.remove("hidden"); }
+});
+$("out").addEventListener("click", () => db.auth.signOut());
+
+async function enter() {
+  const { data, error } = await db.rpc("claim_admin");
+  if (error || !data) {
+    await db.auth.signOut();
+    $("lerr").textContent = "Ce compte n'a pas accès à l'administration."; $("lerr").classList.remove("hidden");
+    return;
+  }
+  $("lf").classList.add("hidden"); $("app").classList.remove("hidden"); $("out").classList.remove("hidden");
+  await Promise.all([load(), loadForms(), loadClients()]);
+  clearInterval(timer); timer = setInterval(() => { load(); loadClients(); }, 60000);
+}
+db.auth.onAuthStateChange((ev, session) => {
+  if (session && (ev === "SIGNED_IN" || ev === "INITIAL_SESSION")) setTimeout(enter, 0);
+  if (!session) { clearInterval(timer); $("app").classList.add("hidden"); $("out").classList.add("hidden"); $("lf").classList.remove("hidden"); }
+});
+}
+</script>
+</body>
+</html>
