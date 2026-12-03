@@ -97,12 +97,18 @@ nav ul a{color:var(--soft);text-decoration:none;font-weight:600}nav ul a:hover{c
 .dur{font-family:Marcellus,serif;font-size:32px;white-space:nowrap}.dur small{font-size:16px;color:var(--soft)}
 .desc b{display:block;font-size:17px}.desc span{color:var(--soft);font-size:15px}
 .price{font-size:24px;font-weight:800;white-space:nowrap;text-align:right}
+.sh{font-size:26px;margin:28px 0 10px}.sl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.sl li{display:flex;justify-content:space-between;gap:10px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}.sl span{color:var(--soft);font-size:14px;display:block}.sl b.p{white-space:nowrap}
 @media(max-width:600px){.row{grid-template-columns:auto minmax(0,1fr) auto}.row .btn{grid-column:1/-1;width:100%}.dur{font-size:26px}}
 </style>
 <section class="band" id="tarifs">
   <div class="in">
     <div class="head"><h2>Les tarifs</h2><p>Paiement sur place, par carte sans contact ou en espèces.</p></div>
     <ul class="list" id="list"></ul>
+    <div id="suppBox" class="hidden">
+      <h3 class="sh">Les suppléments</h3>
+      <ul class="sl" id="slist"></ul>
+    </div>
   </div>
 </section>
 
@@ -176,6 +182,14 @@ nav ul a{color:var(--soft);text-decoration:none;font-weight:600}nav ul a:hover{c
 .ok{text-align:center;padding:12px 0}.ok h3{font-size:30px;margin-bottom:10px}
 .hidden{display:none!important}
 .f .btn{width:100%}
+.lab{font-weight:600;margin:0 0 6px}.lab span{font-weight:400;color:var(--soft);font-size:14px}
+.cart{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.cart li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.cart li.on{border-color:var(--plum)}.cart small{display:block;color:var(--soft)}
+.qty{display:flex;align-items:center;gap:4px}.qty button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:20px;font-weight:800;cursor:pointer}
+.qty output{min-width:24px;text-align:center;font-weight:800}
+.recap{background:var(--bg);border-radius:14px;padding:12px 14px;display:grid;gap:4px}.recap:empty{display:none}
+.recap div{display:flex;justify-content:space-between;gap:10px}.recap .t{font-weight:800;font-size:18px;border-top:1px dashed var(--line);padding-top:6px;margin-top:4px}
 </style>
 <section class="band" id="reserver">
   <div class="wrap">
@@ -189,11 +203,16 @@ nav ul a{color:var(--soft);text-decoration:none;font-weight:600}nav ul a:hover{c
         <label>Prénom<input id="prenom" autocomplete="given-name" required maxlength="80"></label>
         <label>E-mail <input id="email" type="email" autocomplete="email" required maxlength="200"></label>
       </div>
+      <div id="cartS" class="hidden">
+        <p class="lab">Suppléments <span>(facultatif)</span></p>
+        <ul class="cart" id="cart"></ul>
+      </div>
       <div class="two" id="quand">
         <label>Date souhaitée<input id="date" type="date" required></label>
         <label>Heure souhaitée <span>(facultatif)</span><input id="heure" placeholder="Ex. vers 18 h" maxlength="40"></label>
       </div>
       <label>Un petit mot <span>(facultatif)</span><textarea id="msg" rows="3" maxlength="500" placeholder="Une zone à masser, une préférence…"></textarea></label>
+      <div class="recap" id="recap"></div>
       <p class="err hidden" id="err" role="alert"></p>
       <button class="btn" id="go" type="submit">Envoyer ma réservation</button>
     </form>
@@ -235,7 +254,7 @@ footer .logo{display:block;margin-bottom:6px}
   <div class="in">
     <h2>Les conditions</h2>
     <ul class="cond">
-      <li><b>Un seul massage par séance.</b>Pas le droit d'enchaîner plusieurs massages courts, par exemple plusieurs fois 2 minutes ou 5 minutes, pour faire une durée plus longue. Si tu veux 10 minutes, tu prends la formule 10 minutes.</li>
+      <li><b>Un seul massage par séance.</b>Tu peux ajouter autant de suppléments que tu veux (crème, apéritifs…) à ton massage. Pas le droit d'enchaîner plusieurs massages courts, par exemple plusieurs fois 2 minutes ou 5 minutes, pour faire une durée plus longue. Si tu veux 10 minutes, tu prends la formule 10 minutes.</li>
       <li><b>Réservation obligatoire.</b>Ton adresse e-mail est demandée pour confirmer ton créneau.</li>
       <li><b>Paiement sur place.</b>Rien n'est payé en ligne : tu règles le jour du massage, par carte sans contact ou en espèces.</li>
       <li><b>Abonnement payé par carte sans contact.</b>L'abonnement se règle chaque mois sur place, uniquement par paiement sans contact.</li>
@@ -255,19 +274,50 @@ const SB_URL = "https://qnzjyqlxicesyfgiyibt.supabase.co", SB_KEY = "sb_publisha
 const db = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null;
 const sel = $('formule');
 let formules = [];
+const isAbo = () => (formules.find(f => f.id === sel.value) || {}).type === 'abonnement';
 
 /* Grille de secours, affichée si la base ne répond pas */
 const SECOURS = [
-  {id:"", type:"massage", minutes:2, titre:"Le coup de pouce", description:"Nuque ou épaules, juste pour souffler.", prix:1.5},
-  {id:"", type:"massage", minutes:5, titre:"La petite pause", description:"Un massage rapide des épaules.", prix:2.8},
-  {id:"", type:"massage", minutes:10, titre:"Le dos détendu", description:"Le haut du dos et la nuque.", prix:6},
-  {id:"", type:"massage", minutes:15, titre:"Le classique", description:"Dos, épaules et nuque, tranquillement.", prix:8.95},
-  {id:"", type:"massage", minutes:20, titre:"Le grand relâchement", description:"Le dos en entier, sans se presser.", prix:13.85},
-  {id:"", type:"massage", minutes:30, titre:"Le moment à soi", description:"Une vraie séance pour décompresser.", prix:16.85},
-  {id:"", type:"abonnement", minutes:null, titre:"Abonnement mensuel", description:"Pour les habitués de la maison : un petit prix chaque mois pour se faire masser plus souvent.", prix:7.99}
+  {id:"m2", type:"massage", minutes:2, titre:"Le coup de pouce", description:"Nuque ou épaules, juste pour souffler.", prix:1.5},
+  {id:"m5", type:"massage", minutes:5, titre:"La petite pause", description:"Un massage rapide des épaules.", prix:2.8},
+  {id:"m10", type:"massage", minutes:10, titre:"Le dos détendu", description:"Le haut du dos et la nuque.", prix:6},
+  {id:"m15", type:"massage", minutes:15, titre:"Le classique", description:"Dos, épaules et nuque, tranquillement.", prix:8.95},
+  {id:"m20", type:"massage", minutes:20, titre:"Le grand relâchement", description:"Le dos en entier, sans se presser.", prix:13.85},
+  {id:"m30", type:"massage", minutes:30, titre:"Le moment à soi", description:"Une vraie séance pour décompresser.", prix:16.85},
+  {id:"s1", type:"supplement", minutes:null, titre:"Crème", description:"Crème de massage", prix:0.3},
+  {id:"s2", type:"supplement", minutes:null, titre:"Formule 1", description:"Apéritif", prix:2},
+  {id:"s3", type:"supplement", minutes:null, titre:"Formule 2", description:"Apéritif", prix:4},
+  {id:"s4", type:"supplement", minutes:null, titre:"Formule 3", description:"Apéritif", prix:8},
+  {id:"ab", type:"abonnement", minutes:null, titre:"Abonnement mensuel", description:"Pour les habitués de la maison : un petit prix chaque mois pour se faire masser plus souvent.", prix:7.99}
 ];
 
+let panier = {};
+function renderCart() {
+  const sup = formules.filter(f => f.type === 'supplement'), abo = isAbo();
+  $('cartS').classList.toggle('hidden', !sup.length || abo || !sel.value);
+  $('cart').innerHTML = sup.map(o => {
+    const q = panier[o.id] || 0;
+    return `<li class="${q ? 'on' : ''}"><div><b>${esc(o.titre)}</b> · ${esc(eur(o.prix))}${o.description ? `<small>${esc(o.description)}</small>` : ''}</div>
+      <div class="qty"><button type="button" data-q="-1" data-s="${esc(o.id)}" aria-label="Enlever ${esc(o.titre)}">−</button><output>${q}</output><button type="button" data-q="1" data-s="${esc(o.id)}" aria-label="Ajouter ${esc(o.titre)}">+</button></div></li>`;
+  }).join('');
+  const f = formules.find(x => x.id === sel.value);
+  if (!f) { $('recap').innerHTML = ''; return; }
+  let tot = Number(f.prix), L = [`<div><span>${f.type === 'abonnement' ? esc(f.titre) : 'Massage ' + esc(f.minutes) + ' min'}</span><span>${esc(eur(f.prix))}${f.type === 'abonnement' ? ' / mois' : ''}</span></div>`];
+  if (!abo) sup.forEach(o => { const q = panier[o.id] || 0; if (q) { tot += q * Number(o.prix); L.push(`<div><span>${q} × ${esc(o.titre)}</span><span>${esc(eur(q * o.prix))}</span></div>`); } });
+  L.push(`<div class="t"><span>Total à payer sur place</span><span>${esc(eur(tot))}</span></div>`);
+  $('recap').innerHTML = L.join('');
+}
+$('cart').addEventListener('click', e => {
+  const b = e.target.closest('button[data-s]'); if (!b) return;
+  const id = b.dataset.s; panier[id] = Math.max(0, Math.min(20, (panier[id] || 0) + Number(b.dataset.q)));
+  if (!panier[id]) delete panier[id];
+  renderCart();
+});
+
 function render() {
+  const sp = formules.filter(f => f.type === 'supplement');
+  $('suppBox').classList.toggle('hidden', !sp.length);
+  $('slist').innerHTML = sp.map(o => `<li><div><b>${esc(o.titre)}</b>${o.description ? `<span>${esc(o.description)}</span>` : ''}</div><b class="p">+ ${esc(eur(o.prix))}</b></li>`).join('');
   const m = formules.filter(f => f.type === 'massage').sort((a,b) => a.minutes - b.minutes);
   const abo = formules.find(f => f.type === 'abonnement');
   $('list').innerHTML = m.map(o => `
@@ -287,6 +337,8 @@ function render() {
   sel.innerHTML = '<option value="">Choisis ta formule</option>'
     + m.map(o => `<option value="${esc(o.id)}">${esc(o.minutes)} min · ${esc(eur(o.prix))}</option>`).join('')
     + (abo ? `<option value="${esc(abo.id)}">${esc(abo.titre)} · ${esc(eur(abo.prix))} / mois</option>` : '');
+  for (const k in panier) if (!sp.some(x => x.id === k)) delete panier[k];
+  renderCart();
 }
 
 async function load() {
@@ -301,8 +353,7 @@ load();
 
 const z = n => String(n).padStart(2,'0'), t = new Date();
 $('date').min = t.getFullYear()+'-'+z(t.getMonth()+1)+'-'+z(t.getDate());
-const isAbo = () => (formules.find(f => f.id === sel.value) || {}).type === 'abonnement';
-const sync = () => $('quand').classList.toggle('hidden', isAbo());
+const sync = () => { $('quand').classList.toggle('hidden', isAbo()); renderCart(); };
 sel.addEventListener('change', sync);
 document.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b && b.dataset.f) { sel.value = b.dataset.f; sync(); } });
 
@@ -317,13 +368,13 @@ $('rf').addEventListener('submit', async e => {
   if (!db) return showErr("La réservation n'est pas disponible ici. Ouvre le site depuis son lien.");
   $('go').disabled = true; $('go').textContent = 'Envoi…';
   try {
-    const { error } = await db.rpc('reserver_massage', { p_formule: f, p_prenom: $('prenom').value, p_email: $('email').value, p_date: abo ? null : $('date').value, p_heure: abo ? '' : $('heure').value, p_message: $('msg').value });
+    const { error } = await db.rpc('reserver_massage', { p_formule: f, p_prenom: $('prenom').value, p_email: $('email').value, p_date: abo ? null : $('date').value, p_heure: abo ? '' : $('heure').value, p_message: $('msg').value, p_supplements: abo ? [] : Object.entries(panier).map(([id, qty]) => ({id, qty})) });
     if (error) throw error;
     $('rf').classList.add('hidden'); $('ok').classList.remove('hidden');
   } catch (err) { showErr((err && err.message) || 'Une erreur est survenue, réessaie.'); }
   $('go').disabled = false; $('go').textContent = 'Envoyer ma réservation';
 });
-$('again').addEventListener('click', () => { $('rf').reset(); sync(); $('ok').classList.add('hidden'); $('rf').classList.remove('hidden'); });
+$('again').addEventListener('click', () => { $('rf').reset(); panier = {}; sync(); $('ok').classList.add('hidden'); $('rf').classList.remove('hidden'); });
 }
 </script>
 </body>

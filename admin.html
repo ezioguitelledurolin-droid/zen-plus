@@ -78,7 +78,7 @@ select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:
       <form class="card add" id="af">
         <h2>Ajouter une formule</h2>
         <div class="grid">
-          <label>Type<select id="ftype"><option value="massage">Massage</option><option value="abonnement">Abonnement</option></select></label>
+          <label>Type<select id="ftype"><option value="massage">Massage</option><option value="abonnement">Abonnement</option><option value="supplement">Supplément</option></select></label>
           <label id="fminL">Durée (min)<input id="fmin" type="number" min="1" max="240" inputmode="numeric"></label>
           <label>Prix (€)<input id="fprix" type="number" min="0" step="0.01" inputmode="decimal" required></label>
         </div>
@@ -122,6 +122,8 @@ let paliers = [], recl = [];
 const carteUrl = email => { const c = clients.find(x => x.email === String(email).toLowerCase()); return c ? base + "carte.html?t=" + c.token : ""; };
 
 const formuleTxt = r => r.formule === "abonnement" ? "Abonnement" : r.formule + " min";
+const supps = r => Array.isArray(r.supplements) ? r.supplements : [];
+const totalOf = r => Number(r.total ?? r.prix);
 
 function mail(r) {
   const abo = r.formule === "abonnement";
@@ -129,7 +131,8 @@ function mail(r) {
   L.push(abo ? "Bonne nouvelle : ton abonnement Z’en + est confirmé !" : "Bonne nouvelle : ton massage Z’en + est confirmé !", "");
   L.push("Formule : " + (abo ? "abonnement mensuel" : formuleTxt(r)));
   if (!abo) L.push("Quand : " + frDate(r.date_souhaitee) + (r.heure ? " (" + r.heure + ")" : ""));
-  if (!r.gratuit) L.push("Prix : " + eur(r.prix) + (abo ? " par mois" : ""));
+  if (supps(r).length) { L.push("Suppléments :"); supps(r).forEach(x => L.push("- " + x.qty + " × " + x.titre + " : " + eur(x.qty * x.prix))); }
+  if (!r.gratuit) L.push((supps(r).length ? "Total : " : "Prix : ") + eur(totalOf(r)) + (abo ? " par mois" : ""));
   L.push("");
   L.push(abo ? "Paiement chaque mois sur place, par carte sans contact." : r.gratuit ? "Ce massage t'est offert grâce à ta carte fidélité !" : "Paiement sur place, par carte sans contact ou en espèces.", "");
   if (abo && carteUrl(r.email)) L.push("Ta carte fidélité (1 point par massage, une récompense tous les 10 points) :", carteUrl(r.email), "");
@@ -147,7 +150,8 @@ function render() {
   $("list").innerHTML = list.length ? list.map(r => `
     <article class="card r">
       <h2>${esc(r.prenom)} · ${esc(formuleTxt(r))}${r.gratuit ? " 🎁" : ""} <span class="pill">${esc(LABEL[r.statut])}</span></h2>
-      <p class="meta">${r.formule === "abonnement" ? "Demande d'abonnement" : esc(frDate(r.date_souhaitee)) + (r.heure ? " · " + esc(r.heure) : "")} · ${r.gratuit ? "Offert (fidélité)" : esc(eur(r.prix))}<br>${esc(r.email)}</p>
+      <p class="meta">${r.formule === "abonnement" ? "Demande d'abonnement" : esc(frDate(r.date_souhaitee)) + (r.heure ? " · " + esc(r.heure) : "")} · ${r.gratuit ? "Offert (fidélité)" : "Total " + esc(eur(totalOf(r)))}<br>${esc(r.email)}</p>
+      ${supps(r).length ? `<p class="msg">Massage : ${esc(eur(r.prix))}\n${supps(r).map(x => esc(x.qty + " × " + x.titre + " (" + x.description + ") : " + eur(x.qty * x.prix))).join("\n")}</p>` : ""}
       ${r.message ? `<p class="msg">${esc(r.message)}</p>` : ""}
       <div class="acts">
         ${r.statut === "en_attente" ? `<button class="btn" data-a="confirmee" data-id="${esc(r.id)}">Confirmer</button>` : ""}
@@ -161,10 +165,11 @@ function render() {
 }
 
 function renderForms() {
-  const sorted = [...forms].sort((a,b) => (a.type === b.type ? (a.minutes||0) - (b.minutes||0) : a.type === "massage" ? -1 : 1));
+  const ORD = {massage:0, supplement:1, abonnement:2};
+  const sorted = [...forms].sort((a,b) => (a.type === b.type ? (a.minutes||0) - (b.minutes||0) || a.prix - b.prix : ORD[a.type] - ORD[b.type]));
   $("flist").innerHTML = sorted.length ? sorted.map(f => `
     <article class="card fr ${f.actif ? "" : "off"}" data-fid="${esc(f.id)}">
-      <div class="top2"><b>${f.type === "abonnement" ? "Abonnement" : esc(f.minutes) + " min"}</b><span class="pill">${f.actif ? "Visible sur le site" : "Cachée"}</span></div>
+      <div class="top2"><b>${f.type === "abonnement" ? "Abonnement" : f.type === "supplement" ? "Supplément · " + esc(f.titre) : esc(f.minutes) + " min"}</b><span class="pill">${f.actif ? "Visible sur le site" : "Cachée"}</span></div>
       <div class="grid">
         ${f.type === "massage" ? `<label>Durée (min)<input class="e-min" type="number" min="1" max="240" inputmode="numeric" value="${esc(f.minutes)}"></label>` : ""}
         <label>Prix (€)<input class="e-prix" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(f.prix)}"></label>
@@ -182,14 +187,14 @@ async function loadForms() {
   const { data, error } = await db.from("massage_formules").select("*");
   if (!error) { forms = data || []; if (tab === "tarifs") renderForms(); }
 }
-$("ftype").addEventListener("change", () => $("fminL").classList.toggle("hidden", $("ftype").value === "abonnement"));
+$("ftype").addEventListener("change", () => $("fminL").classList.toggle("hidden", $("ftype").value !== "massage"));
 $("af").addEventListener("submit", async e => {
   e.preventDefault(); $("ferr").classList.add("hidden");
   const type = $("ftype").value, minutes = type === "massage" ? parseInt($("fmin").value, 10) : null, prix = parseFloat($("fprix").value);
   const err = m => { $("ferr").textContent = m; $("ferr").classList.remove("hidden"); };
   if (type === "massage" && !(minutes >= 1 && minutes <= 240)) return err("Indique une durée entre 1 et 240 minutes.");
   if (!(prix >= 0)) return err("Indique un prix.");
-  const { error } = await db.from("massage_formules").insert({type, minutes, prix, titre: $("ftitre").value.trim() || (type === "abonnement" ? "Abonnement mensuel" : ""), description: $("fdesc").value.trim()});
+  const { error } = await db.from("massage_formules").insert({type, minutes, prix, titre: $("ftitre").value.trim() || (type === "abonnement" ? "Abonnement mensuel" : type === "supplement" ? "Supplément" : ""), description: $("fdesc").value.trim()});
   if (error) return err("Impossible d'ajouter : " + error.message);
   $("af").reset(); $("fminL").classList.remove("hidden");
   await loadForms();
