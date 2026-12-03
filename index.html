@@ -278,12 +278,12 @@ const isAbo = () => (formules.find(f => f.id === sel.value) || {}).type === 'abo
 
 /* Grille de secours, affichée si la base ne répond pas */
 const SECOURS = [
-  {id:"m2", type:"massage", minutes:2, titre:"Le coup de pouce", description:"Nuque ou épaules, juste pour souffler.", prix:1.5},
-  {id:"m5", type:"massage", minutes:5, titre:"La petite pause", description:"Un massage rapide des épaules.", prix:2.8},
-  {id:"m10", type:"massage", minutes:10, titre:"Le dos détendu", description:"Le haut du dos et la nuque.", prix:6},
-  {id:"m15", type:"massage", minutes:15, titre:"Le classique", description:"Dos, épaules et nuque, tranquillement.", prix:8.95},
-  {id:"m20", type:"massage", minutes:20, titre:"Le grand relâchement", description:"Le dos en entier, sans se presser.", prix:13.85},
-  {id:"m30", type:"massage", minutes:30, titre:"Le moment à soi", description:"Une vraie séance pour décompresser.", prix:16.85},
+  {id:"m2", type:"massage", minutes:2, titre:"Le coup de pouce", description:"", prix:1.5},
+  {id:"m5", type:"massage", minutes:5, titre:"La petite pause", description:"", prix:2.8},
+  {id:"m10", type:"massage", minutes:10, titre:"Le dos détendu", description:"", prix:6},
+  {id:"m15", type:"massage", minutes:15, titre:"Le classique", description:"", prix:8.95},
+  {id:"m20", type:"massage", minutes:20, titre:"Le grand relâchement", description:"", prix:13.85},
+  {id:"m30", type:"massage", minutes:30, titre:"Le moment à soi", description:"", prix:16.85},
   {id:"s1", type:"supplement", minutes:null, titre:"Crème", description:"Crème de massage", prix:0.3},
   {id:"s2", type:"supplement", minutes:null, titre:"Formule 1", description:"Apéritif", prix:2},
   {id:"s3", type:"supplement", minutes:null, titre:"Formule 2", description:"Apéritif", prix:4},
@@ -323,7 +323,7 @@ function render() {
   $('list').innerHTML = m.map(o => `
     <li class="row">
       <div class="dur">${esc(o.minutes)}<small> min</small></div>
-      <div class="desc"><b>${esc(o.titre)}</b><span>${esc(o.description)}</span></div>
+      <div class="desc"><b>${esc(o.titre)}</b>${o.description ? `<span>${esc(o.description)}</span>` : ''}</div>
       <div class="price">${esc(eur(o.prix))}</div>
       <a class="btn" href="#reserver" data-f="${esc(o.id)}">Réserver</a>
     </li>`).join('') || '<li class="row">Aucune formule pour le moment.</li>';
